@@ -10,4 +10,5 @@ router.patch('/updateTeacher/:id' , auth  , authorize(["Admin"]) , updateTeacher
 router.delete('/delete/:id', auth, authorize(["Admin"]), deleteteacher);
 router.get('/allSubjects', auth , authorize(["Admin" , "teacher"]) , viewSubjects)
 router.get('/allStandard', auth , authorize(["Admin" , "teacher"]) , viewStandard)
+
 module.exports = router;

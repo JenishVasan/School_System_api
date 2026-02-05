@@ -36,7 +36,15 @@ const userSchema = new mongoose.Schema({
     subject :[{
         type : mongoose.Schema.ObjectId ,
         ref:'subjectModel'
-    }]
+    }] ,
+    isDeleted :{
+        type : Boolean ,
+        default : false
+    },
+    deletedAt:{
+        type : Date,
+        default : null
+    }
 })
 
 module.exports = mongoose.model("User",userSchema);

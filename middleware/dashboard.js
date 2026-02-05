@@ -10,6 +10,8 @@ const auth = (req, res, next) => {
         const decoded = verifyToken(token);
 
         req.user = decoded;
+        console.log(decoded)
+        console.log("user auth varify")
         next();
     } catch (error) {
         return res.status(401).json({ message: "Unauthorized" });

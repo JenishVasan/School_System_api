@@ -3,7 +3,7 @@ const usermodel = require("../models/usermodel");
 const {standardModel} = require("../models/standard")
 const {subjectModel} = require("../models/subject")
 const { generateToken } = require("../utils/jwt");
-
+const {attendenceModel} = require("../models/attendance")
 const register = async (req, res) => {
     try {
         const { username, email, firstname, lastname, password } = req.body;
@@ -199,10 +199,25 @@ const createstudent = async (req,res)=>{
     }
 }
 
-const viewstudent = async (req,res)=>{
+const viewAllStudent = async (req,res)=>{
     try{
+        
         const users = await usermodel.find({role:"student"}).select("-password");
-        return res.status(200).json({message:"students",data:users})
+        
+        const students  = []
+
+        if(!users){
+            return res.json({"massage" : "no student found"})
+        }
+
+        users.forEach(e=>{
+            if(e.isDeleted == false){
+                students.push(e)
+            }
+        })
+
+        return res.status(200).json({message:"students",data:students})
+
     }catch(error){
         return res.status(500).json({message:error.message});
     }
@@ -220,7 +235,7 @@ const viewteacher = async (req,res)=>{
 const deletestudent = async (req,res)=>{
     try{
         const {id} = req.params;
-        const user = await usermodel.findByIdAndDelete(id);
+        const user = await usermodel.findByIdAndUpdate(id,{isDeleted : true , deletedAt : new Date()});
         return res.status(200).json({message:"student deleted successfully",data:user})
     }catch(error){
         return res.status(500).json({message:error.message});
@@ -280,7 +295,6 @@ const addSubject =async (req,res)=>{
         console.log(err)
         return res.json({"massage" :"internal server error"})
     }
-
 }
 
 const viewSubjects =async (req,res)=>{
@@ -292,4 +306,46 @@ const viewStandard =async (req,res)=>{
     const standard = await standardModel.find() 
     res.json({"subjectData" : standard})
 }
-module.exports = { register, login, admincontroller, teachercontroller, studentcontroller, AdminDashboard, TeacherDashboard, StudentDashboard,createteacher,createstudent,viewstudent,viewteacher,deletestudent,deleteteacher, updateTeacher , addStandard , addSubject ,viewSubjects , viewStandard}
+
+const viewStudent =async(req,res)=>{
+    const userId = req.user.id
+
+    const user = await usermodel.findById(userId)
+    const studentToShow = []
+
+    if(user.role === "teacher"){
+        const subjects = user.subject
+
+        for(let i = 0 ; i < subjects.length ; i++){
+
+            const standard = await subjectModel.findOne({name : subjects[i]}).populate({
+                path :"standardId",
+                select : "standard"
+            })
+
+            const student = await usermodel.find({role :"student" ,standard})
+            studentToShow.push(student)
+        }
+        res.json({'students':studentToShow})
+    }else if(user.role === "Admin"){
+        return res.json("this is Admin")
+    }
+
+}
+
+const markAttendence =async(req,res)=>{
+    const {date , studentId,status} = req.body
+    
+    await attendenceModel.create({classId: req.body.classId,
+                        date,
+                        records: [
+                            {
+                                studentId,
+                                status
+                            }
+                        ],
+                        markedBy: req.user.id})
+    res.json({"massage" : "attendence marked for student "})
+}
+
+module.exports = { register, login, admincontroller, teachercontroller, studentcontroller, AdminDashboard, TeacherDashboard, StudentDashboard,createteacher,createstudent,viewAllStudent,viewteacher,deletestudent,deleteteacher, updateTeacher , addStandard , addSubject ,viewSubjects , viewStandard ,viewStudent , markAttendence}
